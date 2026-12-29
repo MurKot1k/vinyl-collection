@@ -14,7 +14,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid #1d46d8;outline-offset:3px}
 header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #111}
-.bar,main{max-width:960px;margin:0 auto;padding:16px}
+.bar,main{max-width:100%;margin:0;padding:16px 24px}
 .bar{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 .logo{font:600 20px Unbounded,sans-serif;margin-right:auto}
 nav{display:flex;gap:20px}
@@ -24,7 +24,7 @@ nav a.on{border-color:#111}
 main{padding-top:24px;padding-bottom:64px}
 .tools{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px;color:#666}
 select{border:0;background:#fff}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px;width:100%}
 .sleeve{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#f2f2f2;position:relative}
 .wrap{position:relative;display:block}
 .sleeve{box-shadow:0 6px 18px rgba(0,0,0,.14)}
