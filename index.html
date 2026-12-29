@@ -170,10 +170,12 @@ function showRecord(r){
   view.querySelectorAll('.tags button').forEach(b=>b.onclick=()=>{search.value=b.textContent;page=1;location.hash=''});
 }
 function showLogin(){
-  view.innerHTML=`<h1>Вход владельца</h1><form><label for="pass">GitHub-токен</label><input id="pass" type="password" required><div class="row"><button class="btn main">Войти</button></div></form>`;
+  view.innerHTML=`<h1>Вход владельца</h1><form><label for="pass">GitHub-токен</label><input id="pass" type="password" placeholder="ghp_..." required><div class="row"><button class="btn main">Войти</button></div></form>`;
+  const input=document.getElementById('pass');
+  if(token) input.value=token;
   view.querySelector('form').onsubmit=async e=>{
     e.preventDefault();
-    const value=document.getElementById('pass').value.trim();
+    const value=input.value.trim();
     if(value==='Secret'){secret=true;sessionStorage.setItem('vinylSecret','true');location.hash='secret';return}
     token=value;
     try{records=(await readFresh()).list;localStorage.setItem('vinylGithubToken',token);route()}
