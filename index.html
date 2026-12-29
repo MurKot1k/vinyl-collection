@@ -161,7 +161,7 @@ function showGrid(){
 function showRecord(r){
   if(!r){view.innerHTML='<p>Пластинка не найдена. <a href="#"><u>Вернуться к коллекции</u></a></p>';return}
   const p=photos(r);
-  view.innerHTML=`<div class="record-enter"><a href="#" class="muted">← Назад к коллекции</a><div class="detail">
+  view.innerHTML=`<div class="record-enter"><div class="detail">
     <div><div class="big"><span class="wrap" id="bigWrap" style="cursor:pointer" title="Нажмите чтобы вернуться"><i class="disc"><img src="${esc(src(p[0]))}" alt=""></i><img id="main" class="sleeve" src="${esc(src(p[0]))}" alt="${esc(r.album)}"></span></div>
     ${p.length>1?`<div class="thumbs">${p.map((x,i)=>`<button class="${i?'':'on'}" aria-label="Фото ${i+1}"><img src="${esc(src(x))}" alt=""></button>`).join('')}</div>`:''}</div>
     <div><h1>${esc(r.album)}</h1><p>${esc(r.artist)}</p><p class="text">${esc(r.description)}</p>
