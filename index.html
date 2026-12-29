@@ -244,7 +244,6 @@
       flex-wrap: wrap;
     }
 
-    .like-btn,
     .delete-btn {
       border: none;
       border-radius: 999px;
@@ -252,33 +251,6 @@
       font-weight: 900;
       cursor: pointer;
       transition: 0.2s;
-    }
-
-    .like-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: #f1dfbd;
-      color: #6f4513;
-    }
-
-    .like-btn:hover {
-      transform: translateY(-2px);
-      background: #d6a354;
-      color: #21160f;
-    }
-
-    .like-btn.liked {
-      background: #17110d;
-      color: #fffaf2;
-      cursor: default;
-    }
-
-    .like-btn.liked:hover {
-      transform: none;
-    }
-
-    .delete-btn {
       background: #fee2e2;
       color: #991b1b;
       display: none;
@@ -589,7 +561,6 @@
           <option value="artist-desc">Артист: Я → А</option>
           <option value="album-asc">Пластинка: А → Я</option>
           <option value="album-desc">Пластинка: Я → А</option>
-          <option value="likes-desc">Сначала популярные</option>
         </select>
       </div>
       <div id="records" class="records-grid"></div>
@@ -688,7 +659,6 @@
     const closeSecretButton = document.getElementById('closeSecret');
 
     let records = [];
-    let likedRecordIds = JSON.parse(localStorage.getItem('likedVinylRecords')) || [];
     let selectedImage = '';
     let isAdmin = sessionStorage.getItem('vinylAdmin') === 'true';
     let isSecretUnlocked = sessionStorage.getItem('vinylSecret') === 'true';
@@ -839,8 +809,7 @@
         description: descriptionInput.value.trim(),
         image: selectedImage,
         date: new Date().toLocaleDateString('ru-RU'),
-        createdAt: Date.now(),
-        likes: 0
+        createdAt: Date.now()
       };
 
       records.unshift(newRecord);
@@ -907,7 +876,7 @@
             <div class="record-artist">${escapeHTML(getArtist(record))}</div>
             <div class="secret-record-title">${escapeHTML(getAlbum(record))}</div>
             <div class="secret-record-description">${escapeHTML(record.description)}</div>
-            <div class="secret-record-meta">Добавлено: ${record.date} · ♥ ${Number(record.likes || 0)}</div>
+            <div class="secret-record-meta">Добавлено: ${record.date}</div>
           </div>
         </div>
       `;
@@ -961,27 +930,6 @@
       }
     }
 
-    function saveLikedRecordIds() {
-      localStorage.setItem('likedVinylRecords', JSON.stringify(likedRecordIds));
-    }
-
-    function likeRecord(id) {
-      if (likedRecordIds.includes(id)) {
-        alert('Вы уже поставили лайк этой пластинке');
-        return;
-      }
-
-      const record = records.find(item => item.id === id);
-      if (!record) return;
-
-      record.likes = Number(record.likes || 0) + 1;
-      likedRecordIds.push(id);
-
-      // Лайки сохраняем локально, но при сохранении коллекции они уйдут в GitHub
-      saveLikedRecordIds();
-      renderRecords(searchInput.value);
-    }
-
     async function deleteRecord(id) {
       if (!isAdmin) {
         alert('Удалять пластинки может только владелец коллекции');
@@ -1018,7 +966,6 @@
         if (sortType === 'artist-desc') return getArtist(b).localeCompare(getArtist(a), 'ru');
         if (sortType === 'album-asc') return getAlbum(a).localeCompare(getAlbum(b), 'ru');
         if (sortType === 'album-desc') return getAlbum(b).localeCompare(getAlbum(a), 'ru');
-        if (sortType === 'likes-desc') return Number(b.likes || 0) - Number(a.likes || 0);
         return Number(b.createdAt || 0) - Number(a.createdAt || 0);
       });
 
@@ -1041,13 +988,6 @@
             <h3>${escapeHTML(getAlbum(record))}</h3>
             <p>${escapeHTML(record.description)}</p>
             <div class="actions">
-              <button
-                class="like-btn ${likedRecordIds.includes(record.id) ? 'liked' : ''}"
-                onclick="likeRecord('${record.id}')"
-                ${likedRecordIds.includes(record.id) ? 'disabled' : ''}
-              >
-                ${likedRecordIds.includes(record.id) ? '♥ Лайк поставлен' : '♡ Лайк'} · ${Number(record.likes || 0)}
-              </button>
               ${adminMode ? `<button class="delete-btn" onclick="deleteRecord('${record.id}')">Удалить</button>` : ''}
             </div>
           </div>
