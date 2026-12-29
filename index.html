@@ -218,7 +218,7 @@ function route(){
   document.getElementById('navHome').className=!h?'on':'';
   document.getElementById('navAdmin').className=h==='admin'?'on':'';
   document.getElementById('navSecret').className=h==='secret'?'on':'';
-  if(h==='admin') return token?showForm():showLogin();
+  if(h==='admin') return showLogin();
   if(!loaded){view.textContent='Загрузка…';return}
   if(loadError){view.textContent='Не удалось загрузить коллекцию. Обновите страницу.';return}
   if(h.startsWith('r-')) return showRecord(records.find(r=>r.id===h.slice(2)));
