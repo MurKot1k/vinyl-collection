@@ -569,11 +569,11 @@
     <section id="admin" class="tab-page">
       <div id="loginCard" class="login-card">
         <h2>Доступ владельца</h2>
-        <p>Публиковать новые пластинки может только владелец коллекции. Введите пароль администратора.</p>
+        <p>Публиковать новые пластинки может только владелец коллекции. Введите GitHub токен (с правом repo).</p>
 
         <form id="loginForm">
-          <label for="password">Пароль</label>
-          <input id="password" type="password" placeholder="Введите пароль" required />
+          <label for="password">GitHub Token</label>
+          <input id="password" type="password" placeholder="ghp_..." required />
           <button class="btn" type="submit">Войти</button>
         </form>
       </div>
@@ -632,7 +632,6 @@
   </main>
 
   <script>
-    const ADMIN_PASSWORD = 'Bobri';
     const SECRET_PASSWORD = 'Secret';
 
     const tabButtons = document.querySelectorAll('.tab-btn');
@@ -660,9 +659,22 @@
 
     let records = [];
     let selectedImage = '';
-    let isAdmin = sessionStorage.getItem('vinylAdmin') === 'true';
+    let githubToken = localStorage.getItem('vinylGithubToken') || '';
+    let isAdmin = false;
     let isSecretUnlocked = sessionStorage.getItem('vinylSecret') === 'true';
     let isLoading = true;
+
+    // Проверка токена GitHub
+    async function checkGitHubToken(token) {
+      try {
+        const response = await fetch('https://api.github.com/user', {
+          headers: { 'Authorization': `token ${token}` }
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    }
 
     // Загрузка данных с GitHub
     async function loadRecords() {
@@ -678,17 +690,20 @@
       renderRecords(searchInput.value);
     }
 
-    // Сохранение данных через GitHub API (требует токен)
+    // Сохранение данных через GitHub API
     async function saveRecords() {
-      if (!isAdmin) {
-        alert('Только админ может сохранять изменения');
+      if (!githubToken) {
+        alert('Сначала войдите через GitHub токен');
         return;
       }
       
-      const githubToken = prompt('Введите GitHub Token (для сохранения):');
-      if (!githubToken) return;
-      
       try {
+        // Получаем текущий SHA файла
+        const getResponse = await fetch('https://api.github.com/repos/MurKot1k/vinyl-collection/contents/records.json', {
+          headers: { 'Authorization': `token ${githubToken}` }
+        });
+        const fileData = await getResponse.json();
+        
         const response = await fetch('https://api.github.com/repos/MurKot1k/vinyl-collection/contents/records.json', {
           method: 'PUT',
           headers: {
@@ -697,7 +712,8 @@
           },
           body: JSON.stringify({
             message: 'Обновление коллекции пластинок',
-            content: btoa(JSON.stringify({ records, lastUpdated: new Date().toISOString() }))
+            content: btoa(unescape(encodeURIComponent(JSON.stringify({ records, lastUpdated: new Date().toISOString()})))),
+            sha: fileData.sha
           })
         });
         
@@ -705,7 +721,8 @@
           alert('Коллекция сохранена на GitHub!');
           loadRecords();
         } else {
-          alert('Ошибка сохранения. Проверь токен.');
+          const error = await response.json();
+          alert('Ошибка: ' + (error.message || 'Проверь токен'));
         }
       } catch (error) {
         alert('Ошибка: ' + error.message);
@@ -735,9 +752,10 @@
       updateSecretView();
     }
 
-    loginForm.addEventListener('submit', (event) => {
+    loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
 
+      // Секретная вкладка по-прежнему с паролем
       if (passwordInput.value === SECRET_PASSWORD) {
         isSecretUnlocked = true;
         sessionStorage.setItem('vinylSecret', 'true');
@@ -748,13 +766,22 @@
         return;
       }
 
-      if (passwordInput.value !== ADMIN_PASSWORD) {
-        alert('Неверный пароль');
+      // Админка через GitHub токен
+      const token = passwordInput.value.trim();
+      if (!token) {
+        alert('Введите GitHub токен');
         return;
       }
 
+      const isValid = await checkGitHubToken(token);
+      if (!isValid) {
+        alert('Неверный токен. Проверь, что токен имеет доступ к репозиторию.');
+        return;
+      }
+
+      githubToken = token;
+      localStorage.setItem('vinylGithubToken', token);
       isAdmin = true;
-      sessionStorage.setItem('vinylAdmin', 'true');
       passwordInput.value = '';
       updateAdminView();
       renderRecords(searchInput.value);
@@ -771,7 +798,8 @@
 
     logoutButton.addEventListener('click', () => {
       isAdmin = false;
-      sessionStorage.removeItem('vinylAdmin');
+      githubToken = '';
+      localStorage.removeItem('vinylGithubToken');
       updateAdminView();
       renderRecords(searchInput.value);
     });
