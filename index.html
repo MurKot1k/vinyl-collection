@@ -58,6 +58,10 @@ label{display:block;font-weight:600;margin:16px 0 4px}
 form input,textarea{width:100%;border:1px solid #bbb;padding:10px;background:#fff}
 textarea{min-height:130px}
 @media(max-width:700px){.grid{gap:18px 12px}.name{font-size:13px}.artist{font-size:12px}.detail{grid-template-columns:1fr;gap:24px}}
+.admin-card{position:relative}
+.admin-card .wrap{display:block}
+.admin-actions{display:flex;gap:8px;margin-top:8px}
+.admin-actions .btn{flex:1;padding:6px 10px;font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -182,6 +186,23 @@ function showLogin(){
     catch(err){token='';alert('Не удалось войти: '+err.message)}
   };
 }
+function showAdminPanel(){
+  view.innerHTML=`<h1>Управление коллекцией</h1>
+    <p class="muted">Всего пластинок: ${records.length}</p>
+    <div class="row" style="margin-bottom:20px"><button class="btn main" id="addNew">+ Добавить пластинку</button><button class="btn" id="logout">Выйти</button></div>
+    <div class="grid">${records.map(r=>`<div class="admin-card"><a href="#r-${esc(r.id)}"><span class="wrap"><i class="disc"><img src="${esc(src(photos(r)[0]))}" alt="" loading="lazy"></i><img class="sleeve" src="${esc(src(photos(r)[0]))}" alt="" loading="lazy"></span><span class="name">${esc(r.album)}</span><span class="artist">${esc(r.artist)}</span></a><div class="admin-actions"><button class="btn" data-edit="${esc(r.id)}">Изменить</button><button class="btn" data-del="${esc(r.id)}">Удалить</button></div></div>`).join('')}</div>`;
+  
+  document.getElementById('addNew').onclick=()=>showForm();
+  document.getElementById('logout').onclick=()=>{token='';localStorage.removeItem('vinylGithubToken');showLogin()};
+  
+  view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>showForm(records.find(r=>r.id===b.dataset.edit)));
+  view.querySelectorAll('[data-del]').forEach(b=>b.onclick=async e=>{
+    if(!confirm('Удалить эту пластинку?'))return;
+    e.target.disabled=true;
+    try{await commit(l=>l.filter(x=>x.id!==b.dataset.del));showAdminPanel()}
+    catch(err){alert('Не удалось удалить: '+err.message);e.target.disabled=false}
+  });
+}
 function showForm(old){
   let keep=old?photos(old):[];
   view.innerHTML=`<h1>${old?'Изменить пластинку':'Новая пластинка'}</h1><form>
@@ -220,7 +241,7 @@ function route(){
   document.getElementById('navHome').className=!h?'on':'';
   document.getElementById('navAdmin').className=h==='admin'?'on':'';
   document.getElementById('navSecret').className=h==='secret'?'on':'';
-  if(h==='admin') return showLogin();
+  if(h==='admin') return token?showAdminPanel():showLogin();
   if(!loaded){view.textContent='Загрузка…';return}
   if(loadError){view.textContent='Не удалось загрузить коллекцию. Обновите страницу.';return}
   if(h.startsWith('r-')) return showRecord(records.find(r=>r.id===h.slice(2)));
