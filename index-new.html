@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Винилы Акмаева</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:"Golos Text",Arial,sans-serif;background:#fff;color:#111;line-height:1.5}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #1d46d8;outline-offset:3px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #111}
+.bar,main{max-width:960px;margin:0 auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.logo{font:600 20px Unbounded,sans-serif;margin-right:auto}
+nav{display:flex;gap:20px}
+nav a{border-bottom:2px solid transparent}
+nav a.on{border-color:#111}
+#search{flex-basis:100%;border:0;border-bottom:1px solid #ccc;padding:8px 0;font-size:18px;background:none}
+main{padding-top:24px;padding-bottom:64px}
+.tools{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px;color:#666}
+select{border:0;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.sleeve{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#f2f2f2;position:relative}
+.wrap{position:relative;display:block}
+.sleeve{box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.disc{position:absolute;inset:3%;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#262626 3px,#111 4px);transition:transform .35s}
+.disc::after{content:"";position:absolute;inset:48%;border-radius:50%;background:#fff}
+.disc img{position:absolute;inset:30%;width:40%;height:40%;border-radius:50%;object-fit:cover}
+a:hover .disc,a:focus-visible .disc,.big .disc{transform:translateX(16%)}
+.big .disc{animation:spin 6s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.name{display:block;margin-top:10px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.artist{display:block;color:#666;font-size:14px}
+.pages{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:36px}
+.pages button,.btn{border:1px solid #111;background:#fff;padding:8px 14px}
+.pages .on,.btn.main{background:#111;color:#fff}
+.detail{display:grid;grid-template-columns:1.1fr 1fr;gap:64px;margin-top:20px}
+h1{font:600 26px/1.25 Unbounded,sans-serif;margin-bottom:8px;overflow-wrap:anywhere}
+.big{padding-right:11%}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.thumbs button{width:68px;height:68px;border:2px solid transparent;background:none}
+.thumbs button.on{border-color:#111}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.text{margin:20px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.tags button{border:0;background:#f2f2f2;padding:4px 10px}
+.muted{color:#666;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+form{max-width:460px}
+label{display:block;font-weight:600;margin:16px 0 4px}
+form input,textarea{width:100%;border:1px solid #bbb;padding:10px;background:#fff}
+textarea{min-height:130px}
+@media(max-width:700px){.grid{gap:18px 12px}.name{font-size:13px}.artist{font-size:12px}.detail{grid-template-columns:1fr;gap:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="#">Винилы Акмаева</a>
+  <nav>
+    <a href="#" id="navHome">Коллекция</a>
+    <a href="#admin" id="navAdmin">Добавить</a>
+    <a href="#secret" id="navSecret" hidden>Секрет</a>
+  </nav>
+  <input id="search" type="search" placeholder="Поиск по названию, описанию и тегам" aria-label="Поиск">
+</div></header>
+<main id="view">Загрузка…</main>
+
+<script>
+const REPO='MurKot1k/vinyl-collection', API='https://api.github.com/repos/'+REPO;
+const RAW='https://raw.githubusercontent.com/'+REPO+'/main/';
+const PER_PAGE=9;
+const view=document.getElementById('view'), search=document.getElementById('search');
+let records=[], loaded=false, loadError=false, page=1, sort='newest';
+let token=localStorage.getItem('vinylGithubToken')||'';
+let secret=sessionStorage.getItem('vinylSecret')==='true';
+
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=t=>String(t??'').toLowerCase().replace(/ё/g,'е');
+const photos=r=>(r.images?.length?r.images:[r.image]).filter(Boolean);
+const src=p=>!p?'':/^(data:|https?:)/.test(p)?p:RAW+p;
+
+async function gh(path,opts={}){
+  const res=await fetch(API+path,{cache:'no-store',...opts,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+  if(!res.ok) throw new Error((await res.json().catch(()=>({}))).message||res.status);
+  return res.json();
+}
+function toBase64(text){
+  let s=''; for(const b of new TextEncoder().encode(text)) s+=String.fromCharCode(b);
+  return btoa(s);
+}
+async function readFresh(){
+  const {sha}=await gh('/contents/records.json');
+  const blob=await gh('/git/blobs/'+sha);
+  const bytes=Uint8Array.from(atob(blob.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  return {sha,list:JSON.parse(new TextDecoder().decode(bytes)).records||[]};
+}
+// Перед записью берём свежую версию, чтобы не затереть недавние изменения
+async function commit(change){
+  const {sha,list}=await readFresh();
+  const next=change(list);
+  await gh('/contents/records.json',{method:'PUT',body:JSON.stringify({
+    message:'Обновление коллекции пластинок',sha,
+    content:toBase64(JSON.stringify({records:next,lastUpdated:new Date().toISOString()},null,1))})});
+  records=next;
+}
+async function uploadPhoto(file){
+  const img=await createImageBitmap(file);
+  const k=Math.min(1,1400/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');
+  c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+  const path='images/'+crypto.randomUUID()+'.jpg';
+  await gh('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Фото пластинки',content:c.toDataURL('image/jpeg',.82).split(',')[1]})});
+  return path;
+}
+async function load(){
+  try{
+    if(token){ records=(await readFresh()).list; }
+    else{
+      const res=await fetch(RAW+'records.json',{cache:'no-store'});
+      if(!res.ok) throw new Error(res.status);
+      records=(await res.json()).records||[];
+    }
+    loadError=false;
+  }catch(e){ console.error(e); loadError=true; }
+  loaded=true; route();
+}
+
+function card(r){
+  return `<a href="#r-${esc(r.id)}"><span class="wrap"><i class="disc"><img src="${esc(src(photos(r)[0]))}" alt="" loading="lazy"></i><img class="sleeve" src="${esc(src(photos(r)[0]))}" alt="" loading="lazy"></span>
+    <span class="name">${esc(r.album)}</span><span class="artist">${esc(r.artist)}</span></a>`;
+}
+function showGrid(){
+  const words=norm(search.value).split(/\s+/).filter(Boolean);
+  const list=records.filter(r=>{
+    const hay=norm([r.artist,r.album,r.description,...(r.tags||[])].join(' '));
+    return words.every(w=>hay.includes(w));
+  }).sort((a,b)=>sort==='newest'?(b.createdAt||0)-(a.createdAt||0):String(a[sort]).localeCompare(String(b[sort]),'ru'));
+  const total=Math.max(1,Math.ceil(list.length/PER_PAGE));
+  page=Math.min(page,total);
+  view.innerHTML=`<div class="tools"><span>Пластинок: ${list.length}</span>
+    <select id="sort" aria-label="Сортировка"><option value="newest">Сначала новые</option><option value="artist">По артисту</option><option value="album">По названию</option></select></div>
+    ${list.length?`<div class="grid">${list.slice((page-1)*PER_PAGE,page*PER_PAGE).map(card).join('')}</div>`:`<p>${records.length?'Ничего не найдено. Попробуйте другое слово.':'В коллекции пока нет пластинок.'}</p>`}
+    ${total>1?`<div class="pages">${Array.from({length:total},(_,i)=>`<button data-page="${i+1}" class="${i+1===page?'on':''}">${i+1}</button>`).join('')}</div>`:''}`;
+  const s=document.getElementById('sort'); s.value=sort;
+  s.onchange=()=>{sort=s.value;page=1;showGrid()};
+  view.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=+b.dataset.page;showGrid();scrollTo(0,0)});
+}
+function showRecord(r){
+  if(!r){view.innerHTML='<p>Пластинка не найдена. <a href="#"><u>Вернуться к коллекции</u></a></p>';return}
+  const p=photos(r);
+  view.innerHTML=`<a href="#" class="muted">Назад к коллекции</a><div class="detail">
+    <div><div class="big"><span class="wrap"><i class="disc"><img src="${esc(src(p[0]))}" alt=""></i><img id="main" class="sleeve" src="${esc(src(p[0]))}" alt="${esc(r.album)}"></span></div>
+    ${p.length>1?`<div class="thumbs">${p.map((x,i)=>`<button class="${i?'':'on'}" aria-label="Фото ${i+1}"><img src="${esc(src(x))}" alt=""></button>`).join('')}</div>`:''}</div>
+    <div><h1>${esc(r.album)}</h1><p>${esc(r.artist)}</p><p class="text">${esc(r.description)}</p>
+    <div class="tags">${(r.tags||[]).map(t=>`<button>${esc(t)}</button>`).join('')}</div>
+    <p class="muted">Добавлено: ${esc(r.date)}</p>
+    ${token?'<div class="row"><button class="btn" id="edit">Изменить</button><button class="btn" id="del">Удалить</button></div>':''}</div></div>`;
+  view.querySelectorAll('.thumbs button').forEach(b=>b.onclick=()=>{
+    document.getElementById('main').src=b.firstChild.src;
+    view.querySelectorAll('.thumbs button').forEach(x=>x.classList.toggle('on',x===b));
+  });
+  view.querySelectorAll('.tags button').forEach(b=>b.onclick=()=>{search.value=b.textContent;page=1;location.hash=''});
+  if(!token) return;
+  document.getElementById('edit').onclick=()=>showForm(r);
+  document.getElementById('del').onclick=async e=>{
+    if(!confirm('Удалить эту пластинку?'))return;
+    e.target.disabled=true;
+    try{await commit(l=>l.filter(x=>x.id!==r.id));location.hash=''}
+    catch(err){alert('Не удалось удалить: '+err.message);e.target.disabled=false}
+  };
+}
+function showLogin(){
+  view.innerHTML=`<h1>Вход владельца</h1><form><label for="pass">GitHub-токен</label><input id="pass" type="password" required><div class="row"><button class="btn main">Войти</button></div></form>`;
+  view.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const value=document.getElementById('pass').value.trim();
+    if(value==='Secret'){secret=true;sessionStorage.setItem('vinylSecret','true');location.hash='secret';return}
+    token=value;
+    try{records=(await readFresh()).list;localStorage.setItem('vinylGithubToken',token);route()}
+    catch(err){token='';alert('Не удалось войти: '+err.message)}
+  };
+}
+function showForm(old){
+  let keep=old?photos(old):[];
+  view.innerHTML=`<h1>${old?'Изменить пластинку':'Новая пластинка'}</h1><form>
+    <label for="artist">Артист</label><input id="artist" required value="${esc(old?.artist)}">
+    <label for="album">Название</label><input id="album" required value="${esc(old?.album)}">
+    <label for="desc">Описание</label><textarea id="desc" required>${esc(old?.description)}</textarea>
+    <label for="tags">Теги через запятую</label><input id="tags" placeholder="рэп, 2023, цветной винил" value="${esc(old?.tags?.join(', '))}">
+    <label for="files">Фото (первое станет обложкой)</label><input id="files" type="file" accept="image/*" multiple ${old?'':'required'}>
+    <div class="thumbs">${keep.map((x,i)=>`<button type="button" data-i="${i}" title="Убрать фото"><img src="${esc(src(x))}" alt="Убрать фото ${i+1}"></button>`).join('')}</div>
+    ${old?'<p class="muted">Нажмите на фото, чтобы убрать его.</p>':''}
+    <div class="row"><button class="btn main" id="save">Сохранить</button>${old?'':'<button type="button" class="btn" id="out">Выйти</button>'}</div></form>`;
+  const removed=new Set();
+  view.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{removed.add(+b.dataset.i);b.remove()});
+  const out=document.getElementById('out');
+  if(out) out.onclick=()=>{token='';localStorage.removeItem('vinylGithubToken');showLogin()};
+  view.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const val=id=>document.getElementById(id).value.trim(), btn=document.getElementById('save');
+    const files=[...document.getElementById('files').files];
+    const images=keep.filter((_,i)=>!removed.has(i));
+    if(!images.length&&!files.length){alert('Добавьте хотя бы одно фото');return}
+    btn.disabled=true; btn.textContent='Сохраняю…';
+    try{
+      for(const f of files) images.push(await uploadPhoto(f));
+      const rec={id:old?.id||crypto.randomUUID(),artist:val('artist'),album:val('album'),description:val('desc'),
+        tags:val('tags').split(',').map(t=>t.trim()).filter(Boolean),images,
+        date:old?.date||new Date().toLocaleDateString('ru-RU'),createdAt:old?.createdAt||Date.now()};
+      await commit(l=>old?l.map(x=>x.id===rec.id?rec:x):[rec,...l]);
+      if(location.hash==='#r-'+rec.id) route(); else location.hash='r-'+rec.id;
+    }catch(err){alert('Не удалось сохранить: '+err.message);btn.disabled=false;btn.textContent='Сохранить'}
+  };
+}
+function route(){
+  const h=location.hash.slice(1);
+  document.getElementById('navSecret').hidden=!secret;
+  document.getElementById('navHome').className=!h?'on':'';
+  document.getElementById('navAdmin').className=h==='admin'?'on':'';
+  document.getElementById('navSecret').className=h==='secret'?'on':'';
+  if(h==='admin') return token?showForm():showLogin();
+  if(!loaded){view.textContent='Загрузка…';return}
+  if(loadError){view.textContent='Не удалось загрузить коллекцию. Обновите страницу.';return}
+  if(h.startsWith('r-')) return showRecord(records.find(r=>r.id===h.slice(2)));
+  if(h==='secret'&&secret){
+    showRecord(records[Math.floor(Math.random()*records.length)]);
+    view.insertAdjacentHTML('afterbegin','<div class="row" style="margin:0 0 16px"><button class="btn main" id="again">Другая случайная</button><button class="btn" id="hide">Скрыть секрет</button></div>');
+    document.getElementById('again').onclick=route;
+    document.getElementById('hide').onclick=()=>{secret=false;sessionStorage.removeItem('vinylSecret');location.hash=''};
+    return;
+  }
+  showGrid();
+}
+search.oninput=()=>{page=1;if(location.hash&&location.hash!=='#')location.hash='';else if(loaded)route()};
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+localStorage.removeItem('githubToken');
+load();
+</script>
+</body>
+</html>
