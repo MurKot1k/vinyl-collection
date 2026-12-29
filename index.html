@@ -182,8 +182,11 @@ function showLogin(){
     const value=input.value.trim();
     if(value==='Secret'){secret=true;sessionStorage.setItem('vinylSecret','true');location.hash='secret';return}
     token=value;
-    try{records=(await readFresh()).list;localStorage.setItem('vinylGithubToken',token);route()}
-    catch(err){token='';alert('Не удалось войти: '+err.message)}
+    try{
+      records=(await readFresh()).list;
+      localStorage.setItem('vinylGithubToken',token);
+      showAdminPanel();
+    }catch(err){token='';alert('Не удалось войти: '+err.message)}
   };
 }
 function showAdminPanel(){
