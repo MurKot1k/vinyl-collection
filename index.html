@@ -28,12 +28,14 @@ select{border:0;background:#fff}
 .sleeve{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#f2f2f2;position:relative}
 .wrap{position:relative;display:block}
 .sleeve{box-shadow:0 6px 18px rgba(0,0,0,.14)}
-.disc{position:absolute;inset:3%;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#262626 3px,#111 4px);transition:transform .35s}
+.disc{position:absolute;inset:3%;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#262626 3px,#111 4px);transition:transform .4s cubic-bezier(.25,.46,.45,.94)}
 .disc::after{content:"";position:absolute;inset:48%;border-radius:50%;background:#fff}
 .disc img{position:absolute;inset:30%;width:40%;height:40%;border-radius:50%;object-fit:cover}
-a:hover .disc,a:focus-visible .disc,.big .disc{transform:translateX(16%)}
+a:hover .disc,a:focus-visible .disc,.big .disc{transform:translateX(22%)}
 .big .disc{animation:spin 6s linear infinite}
 @keyframes spin{to{rotate:360deg}}
+.record-enter{animation:fadeInUp .5s ease-out}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 .name{display:block;margin-top:10px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .artist{display:block;color:#666;font-size:14px}
 .pages{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:36px}
@@ -155,26 +157,17 @@ function showGrid(){
 function showRecord(r){
   if(!r){view.innerHTML='<p>Пластинка не найдена. <a href="#"><u>Вернуться к коллекции</u></a></p>';return}
   const p=photos(r);
-  view.innerHTML=`<a href="#" class="muted">Назад к коллекции</a><div class="detail">
+  view.innerHTML=`<div class="record-enter"><a href="#" class="muted">Назад к коллекции</a><div class="detail">
     <div><div class="big"><span class="wrap"><i class="disc"><img src="${esc(src(p[0]))}" alt=""></i><img id="main" class="sleeve" src="${esc(src(p[0]))}" alt="${esc(r.album)}"></span></div>
     ${p.length>1?`<div class="thumbs">${p.map((x,i)=>`<button class="${i?'':'on'}" aria-label="Фото ${i+1}"><img src="${esc(src(x))}" alt=""></button>`).join('')}</div>`:''}</div>
     <div><h1>${esc(r.album)}</h1><p>${esc(r.artist)}</p><p class="text">${esc(r.description)}</p>
     <div class="tags">${(r.tags||[]).map(t=>`<button>${esc(t)}</button>`).join('')}</div>
-    <p class="muted">Добавлено: ${esc(r.date)}</p>
-    ${token?'<div class="row"><button class="btn" id="edit">Изменить</button><button class="btn" id="del">Удалить</button></div>':''}</div></div>`;
+    <p class="muted">Добавлено: ${esc(r.date)}</p></div></div></div>`;
   view.querySelectorAll('.thumbs button').forEach(b=>b.onclick=()=>{
     document.getElementById('main').src=b.firstChild.src;
     view.querySelectorAll('.thumbs button').forEach(x=>x.classList.toggle('on',x===b));
   });
   view.querySelectorAll('.tags button').forEach(b=>b.onclick=()=>{search.value=b.textContent;page=1;location.hash=''});
-  if(!token) return;
-  document.getElementById('edit').onclick=()=>showForm(r);
-  document.getElementById('del').onclick=async e=>{
-    if(!confirm('Удалить эту пластинку?'))return;
-    e.target.disabled=true;
-    try{await commit(l=>l.filter(x=>x.id!==r.id));location.hash=''}
-    catch(err){alert('Не удалось удалить: '+err.message);e.target.disabled=false}
-  };
 }
 function showLogin(){
   view.innerHTML=`<h1>Вход владельца</h1><form><label for="pass">GitHub-токен</label><input id="pass" type="password" required><div class="row"><button class="btn main">Войти</button></div></form>`;
