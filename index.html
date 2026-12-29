@@ -698,11 +698,16 @@
       }
       
       try {
-        // Получаем текущий SHA файла
-        const getResponse = await fetch('https://api.github.com/repos/MurKot1k/vinyl-collection/contents/records.json', {
+        // Получаем актуальный SHA файла перед каждой записью
+        const getResponse = await fetch('https://api.github.com/repos/MurKot1k/vinyl-collection/contents/records.json?t=' + Date.now(), {
           headers: { 'Authorization': `token ${githubToken}` }
         });
         const fileData = await getResponse.json();
+        
+        if (!fileData.sha) {
+          alert('Ошибка: не удалось получить файл. Попробуй ещё раз.');
+          return;
+        }
         
         const response = await fetch('https://api.github.com/repos/MurKot1k/vinyl-collection/contents/records.json', {
           method: 'PUT',
