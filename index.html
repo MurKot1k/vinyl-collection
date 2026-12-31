@@ -34,8 +34,22 @@ select{border:0;background:#fff}
 a:hover .disc,a:focus-visible .disc,.big .disc{transform:translateX(22%)}
 .big .disc{animation:spin 6s linear infinite}
 @keyframes spin{to{rotate:360deg}}
-.record-enter{animation:fadeInUp .5s ease-out}
-@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.record-enter{animation:recordEnter .6s ease-out}
+@keyframes recordEnter{
+  0%{opacity:0;transform:scale(.8)}
+  50%{opacity:1;transform:scale(1.02)}
+  100%{opacity:1;transform:scale(1)}
+}
+.record-exit{animation:recordExit .4s ease-in forwards}
+@keyframes recordExit{
+  0%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(.8)}
+}
+.detail>div:last-child{animation:slideIn .5s ease-out .2s both}
+@keyframes slideIn{
+  from{opacity:0;transform:translateX(30px)}
+  to{opacity:1;transform:translateX(0)}
+}
 .name{display:block;margin-top:2px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;font-size:20px}
 .artist{display:block;color:#111;font-size:20px;font-weight:600;margin-bottom:0}
 .pages{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:36px}
@@ -176,7 +190,11 @@ function showRecord(r){
     <div><h1>${esc(r.album)}</h1><p>${esc(r.artist)}</p><p class="text">${esc(r.description)}</p>
     <div class="tags">${(r.tags||[]).map(t=>`<button>${esc(t)}</button>`).join('')}</div>
     ${p.length>1?`<div class="gallery"><h3>Все фото (${p.length})</h3><div class="gallery-grid">${p.map((x,i)=>`<button class="gallery-item" data-src="${esc(src(x))}" aria-label="Фото ${i+1}"><img src="${esc(src(x))}" alt="Фото ${i+1}"></button>`).join('')}</div></div>`:''}</div></div></div>`;
-  document.getElementById('bigWrap').onclick=()=>{location.hash='';scrollTo(0,0)};
+  document.getElementById('bigWrap').onclick=()=>{
+    const container=view.querySelector('.record-enter');
+    container.classList.add('record-exit');
+    setTimeout(()=>{location.hash='';scrollTo(0,0)},400);
+  };
   view.querySelectorAll('.gallery-item').forEach(b=>b.onclick=()=>{
     document.getElementById('main').src=b.dataset.src;
     view.querySelectorAll('.gallery-item').forEach(x=>x.classList.toggle('on',x===b));
