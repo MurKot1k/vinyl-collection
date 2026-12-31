@@ -37,7 +37,7 @@ a:hover .disc,a:focus-visible .disc,.big .disc{transform:translateX(22%)}
 .record-enter{animation:fadeInUp .5s ease-out}
 @keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 .name{display:block;margin-top:10px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.artist{display:block;color:#666;font-size:14px}
+.artist{display:block;color:#666;font-size:14px;font-weight:600}
 .pages{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:36px}
 .pages button,.btn{border:1px solid #111;background:#fff;padding:8px 14px}
 .pages .on,.btn.main{background:#111;color:#fff}
@@ -146,7 +146,7 @@ async function load(){
 
 function card(r){
   return `<a href="#r-${esc(r.id)}"><span class="wrap"><i class="disc"><img src="${esc(src(photos(r)[0]))}" alt="" loading="lazy"></i><img class="sleeve" src="${esc(src(photos(r)[0]))}" alt="" loading="lazy"></span>
-    <span class="name">${esc(r.album)}</span><span class="artist">${esc(r.artist)}</span></a>`;
+    <span class="artist">${esc(r.artist)}</span><span class="name">${esc(r.album)}</span></a>`;
 }
 function showGrid(){
   const words=norm(search.value).split(/\s+/).filter(Boolean);
@@ -171,7 +171,6 @@ function showRecord(r){
     <div><div class="big"><span class="wrap" id="bigWrap" style="cursor:pointer" title="Нажмите чтобы вернуться"><i class="disc"><img src="${esc(src(p[0]))}" alt=""></i><img id="main" class="sleeve" src="${esc(src(p[0]))}" alt="${esc(r.album)}"></span></div></div>
     <div><h1>${esc(r.album)}</h1><p>${esc(r.artist)}</p><p class="text">${esc(r.description)}</p>
     <div class="tags">${(r.tags||[]).map(t=>`<button>${esc(t)}</button>`).join('')}</div>
-    <p class="muted">Добавлено: ${esc(r.date)}</p>
     ${p.length>1?`<div class="gallery"><h3>Все фото (${p.length})</h3><div class="gallery-grid">${p.map((x,i)=>`<button class="gallery-item" data-src="${esc(src(x))}" aria-label="Фото ${i+1}"><img src="${esc(src(x))}" alt="Фото ${i+1}"></button>`).join('')}</div></div>`:''}</div></div></div>`;
   document.getElementById('bigWrap').onclick=()=>{location.hash='';scrollTo(0,0)};
   view.querySelectorAll('.gallery-item').forEach(b=>b.onclick=()=>{
