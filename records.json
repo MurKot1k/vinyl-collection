@@ -13,9 +13,8 @@
    "images": [
     "images/a27840e6-c548-4d44-a1ab-dc1d773caac4.jpg",
     "images/d7e14c01-d9c7-4ab7-a845-39abe1f27e1e.jpg",
-    "images/5fbe1e41-1097-4923-b6c7-fafe7a686685.jpg",
-    "images/cff23e95-0d66-4c69-b0de-d34d846fffc2.jpg",
-    "images/7095c206-eb8b-4514-9918-35372ef1bda1.jpg"
+    "images/7095c206-eb8b-4514-9918-35372ef1bda1.jpg",
+    "images/9cc19e25-da37-48ee-9154-813fad248b05.jpg"
    ],
    "date": "31.12.2026",
    "createdAt": 1798718859935
@@ -45,5 +44,5 @@
    "createdAt": 1798535249839
   }
  ],
- "lastUpdated": "2026-12-31T12:07:41.211Z"
+ "lastUpdated": "2026-12-31T12:38:25.918Z"
 }
